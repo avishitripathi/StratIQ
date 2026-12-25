@@ -2,7 +2,7 @@
 
 **A market research and competitor intelligence workspace for comparing pricing and features, spotting gaps and exporting strategic reports.**
 
-Add your live link once deployed: [Live Demo](https://your-url) •
+Add your live link once deployed: [Live Demo](https://stratiq-topaz.vercel.app/) •
 [GitHub](https://github.com/avishitripathi/StratIQ)
 
 ---
