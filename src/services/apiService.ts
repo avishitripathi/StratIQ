@@ -40,6 +40,9 @@ function toApiCompetitor(c: Competitor): ApiCompetitorPayload {
   };
 }
 
+// Empty in local development (same origin). Set to the backend URL in production.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+
 async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const user = auth.currentUser;
   if (!user) {
@@ -47,7 +50,7 @@ async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T
   }
 
   const token = await user.getIdToken();
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',

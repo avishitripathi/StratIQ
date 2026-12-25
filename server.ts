@@ -3,6 +3,7 @@ import express, { NextFunction, Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { cors } from './server/middleware/cors.ts';
 import { apiRouter } from './server/routes/apiRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -22,6 +23,9 @@ async function startServer() {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
+
+  // Allow only the listed frontend origins to call the API from a browser
+  app.use('/api', cors);
 
   app.use(express.json({ limit: '1mb' }));
 

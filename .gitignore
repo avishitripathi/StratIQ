@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+.vercel/
+*.pem
+*serviceAccount*.json
+*service-account*.json
+*-firebase-adminsdk-*.json

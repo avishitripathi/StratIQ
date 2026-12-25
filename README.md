@@ -2,7 +2,7 @@
 
 **A market research and competitor intelligence workspace for comparing pricing and features, spotting gaps and exporting strategic reports.**
 
-<!-- Add your live link once deployed: [Live Demo](https://your-url) • -->
+Add your live link once deployed: [Live Demo](https://your-url) •
 [GitHub](https://github.com/avishitripathi/StratIQ)
 
 ---
@@ -146,7 +146,7 @@ StratIQ/
 
 ## ⚙️ Getting Started
 
-**Prerequisites:** Node.js 22 and a Firebase project.
+**Prerequisites:** Node.js 24 (24.12 or newer) and a Firebase project.
 
 ### 1. Clone and install
 
@@ -170,6 +170,7 @@ Create a `.env` file if you want to change the defaults:
 ```env
 PORT=3000
 NODE_ENV=development
+# Leave VITE_API_BASE_URL unset for local development
 ```
 
 ### 4. Start the app
@@ -196,7 +197,7 @@ Open http://localhost:3000
 
 ## 🚀 Deployment
 
-Run `npm run build`, then `npm start` with `NODE_ENV=production` on any Node host. The Express server serves both the API and the built frontend. Add your domain to Firebase Authentication → Authorized domains.
+The frontend runs on Vercel and the Express API on Render. See [DEPLOYMENT.md](DEPLOYMENT.md) for the full steps.
 
 ---
 
