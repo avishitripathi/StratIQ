@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  /* Core Brand Palette from StratIQ Design */
+  --color-deep-navy: #101828;
+  --color-electric-blue: #4169E1;
+  --color-pure-white: #FFFFFF;
+
+  --color-primary-10: #00164E;
+  --color-primary-20: #00287D;
+  --color-primary-30: #003BAF;
+  --color-primary-40: #2854CC;
+  --color-primary-50: #476FE7;
+  --color-primary-60: #668AFF;
+  --color-primary-80: #B6C4FF;
+  --color-primary-90: #DCE1FF;
+  --color-primary-95: #EFF0FF;
+
+  --color-neutral-10: #141B2C;
+  --color-neutral-20: #293041;
+  --color-neutral-30: #3F4759;
+  --color-neutral-50: #6F778B;
+  --color-neutral-70: #A3ABC0;
+  --color-neutral-90: #DBE2F9;
+  --color-neutral-95: #EDF0FF;
+
+  --color-success-95: #C5FFC8;
+  --color-warning-95: #FFEDE3;
+  --color-error-95: #FFEDEA;
+
+  --color-light-primary: #214FC7;
+  --color-light-primary-container: #4169E1;
+  --color-light-on-primary-container: #F8F7FF;
+  --color-light-surface-container-low: #F1F3FF;
+  --color-light-surface-container: #E9EDFF;
+  --color-light-on-surface-variant: #434654;
+  --color-light-outline-variant: #C4C5D6;
+  --color-light-success: #006E2D;
+  --color-light-warning: #904D00;
+  --color-light-error: #BA1A1A;
+
+  /* Typography */
+  --font-display: "Inter", system-ui, -apple-system, sans-serif;
+  --font-headline: "Inter", system-ui, -apple-system, sans-serif;
+  --font-title: "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-label: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing tokens */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    color: var(--color-deep-navy);
+    background-color: var(--color-pure-white);
+  }
+
+  button,
+  [role="button"],
+  a,
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-electric-blue);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

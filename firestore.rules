@@ -1,0 +1,357 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidIndustryId(val) {
+      return val is string && val in ['pm', 'crm', 'prod'];
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (called on both create and update; no resource/diff)
+    // -------------------------------------------------------------------------
+    function isValidProfile(data, userId) {
+      return data.id is string
+        && data.id == userId
+        && data.id == request.auth.uid
+        && isNonEmptyString(data.fullName, 120)
+        && isNonEmptyString(data.email, 254)
+        && (!('jobTitle' in data) || isOptionalString(data.jobTitle, 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompetitor(data) {
+      return data.userId is string
+        && data.userId == request.auth.uid
+        && isValidIndustryId(data.industryId)
+        && isNonEmptyString(data.companyName, 120)
+        && isNonEmptyString(data.shortName, 40)
+        && data.startingPrice is number
+        && data.startingPrice >= 0
+        && data.startingPrice <= 100000
+        && isNonEmptyString(data.priceLabel, 60)
+        && data.hasFreePlan is bool
+        && isNonEmptyString(data.freePlan, 120)
+        && isNonEmptyString(data.targetAudience, 200)
+        && isNonEmptyString(data.keyFeatures, 600)
+        && isOptionalString(data.description, 1000)
+        && data.featuresSupported is number
+        && data.featuresSupported >= 0
+        && data.featuresSupported <= 50
+        && data.isIllustrative is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComparison(data) {
+      return data.userId is string
+        && data.userId == request.auth.uid
+        && isValidIndustryId(data.industryId)
+        && isBoundedStringList(data.selectedCompetitors, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeatureGaps(gaps) {
+      return gaps is map
+        && gaps.keys().hasAll(['commonlyOffered', 'missingFromMost', 'differentiationOpportunities'])
+        && gaps.keys().hasOnly(['commonlyOffered', 'missingFromMost', 'differentiationOpportunities'])
+        && gaps.commonlyOffered is list && gaps.commonlyOffered.size() <= 20
+        && (gaps.commonlyOffered.size() == 0 || (gaps.commonlyOffered[0] is string && gaps.commonlyOffered[0].size() <= 200))
+        && gaps.missingFromMost is list && gaps.missingFromMost.size() <= 20
+        && (gaps.missingFromMost.size() == 0 || (gaps.missingFromMost[0] is string && gaps.missingFromMost[0].size() <= 200))
+        && gaps.differentiationOpportunities is list && gaps.differentiationOpportunities.size() <= 20
+        && (gaps.differentiationOpportunities.size() == 0 || (gaps.differentiationOpportunities[0] is string && gaps.differentiationOpportunities[0].size() <= 200));
+    }
+
+    function isValidAnalyticsSummary(summary) {
+      return summary is map
+        && summary.keys().hasAll([
+          'totalCompetitors',
+          'averagePrice',
+          'lowestPrice',
+          'highestPrice',
+          'lowestCompany',
+          'highestCompany',
+          'freePlanCount',
+          'averageFeatureCoveragePct'
+        ])
+        && summary.keys().hasOnly([
+          'totalCompetitors',
+          'averagePrice',
+          'lowestPrice',
+          'highestPrice',
+          'lowestCompany',
+          'highestCompany',
+          'freePlanCount',
+          'averageFeatureCoveragePct'
+        ])
+        && summary.totalCompetitors is number && summary.totalCompetitors >= 0 && summary.totalCompetitors <= 500
+        && summary.averagePrice is number && summary.averagePrice >= 0 && summary.averagePrice <= 100000
+        && summary.lowestPrice is number && summary.lowestPrice >= 0 && summary.lowestPrice <= 100000
+        && summary.highestPrice is number && summary.highestPrice >= 0 && summary.highestPrice <= 100000
+        && isOptionalString(summary.lowestCompany, 120)
+        && isOptionalString(summary.highestCompany, 120)
+        && summary.freePlanCount is number && summary.freePlanCount >= 0 && summary.freePlanCount <= 500
+        && summary.averageFeatureCoveragePct is number && summary.averageFeatureCoveragePct >= 0 && summary.averageFeatureCoveragePct <= 100;
+    }
+
+    function isValidReport(data) {
+      return data.userId is string
+        && data.userId == request.auth.uid
+        && isValidIndustryId(data.industryId)
+        && isNonEmptyString(data.industryName, 120)
+        && isNonEmptyString(data.title, 160)
+        && isNonEmptyString(data.dateLabel, 40)
+        && isNonEmptyString(data.summary, 600)
+        && data.isPrimaryHighlight is bool
+        && data.benchmarkFeatures is number
+        && data.benchmarkFeatures >= 1
+        && data.benchmarkFeatures <= 50
+        && data.isIllustrative is bool
+        && data.competitorsSnapshot is list
+        && data.competitorsSnapshot.size() <= 50
+        && (data.competitorsSnapshot.size() == 0 || data.competitorsSnapshot[0] is map)
+        && isValidFeatureGaps(data.featureGaps)
+        && data.recommendations is list
+        && data.recommendations.size() <= 20
+        && (data.recommendations.size() == 0 || data.recommendations[0] is map)
+        && isValidAnalyticsSummary(data.analyticsSummary)
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /test/connection (startup connectivity probe)
+    // -------------------------------------------------------------------------
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /profiles/{userId} (PII Isolated - owner only)
+    // -------------------------------------------------------------------------
+    match /profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && incoming().keys().hasAll(['id', 'fullName', 'email', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'fullName', 'email', 'jobTitle', 'createdAt', 'updatedAt'])
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidProfile(incoming(), userId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'jobTitle', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /industries/{industryId} (shared read-only catalog)
+    // -------------------------------------------------------------------------
+    match /industries/{industryId} {
+      allow get: if isSignedIn() && isValidId(industryId);
+      allow list: if isSignedIn() && isValidIndustryId(resource.data.id);
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /competitors/{competitorId} (user-owned)
+    // -------------------------------------------------------------------------
+    match /competitors/{competitorId} {
+      allow get: if isSignedIn() && isValidId(competitorId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(competitorId)
+        && incoming().keys().hasAll([
+          'userId',
+          'industryId',
+          'companyName',
+          'shortName',
+          'startingPrice',
+          'priceLabel',
+          'hasFreePlan',
+          'freePlan',
+          'targetAudience',
+          'keyFeatures',
+          'description',
+          'featuresSupported',
+          'isIllustrative',
+          'createdAt',
+          'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId',
+          'industryId',
+          'companyName',
+          'shortName',
+          'startingPrice',
+          'priceLabel',
+          'hasFreePlan',
+          'freePlan',
+          'targetAudience',
+          'keyFeatures',
+          'description',
+          'featuresSupported',
+          'isIllustrative',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidCompetitor(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(competitorId)
+        && existing().userId == request.auth.uid
+        && isValidCompetitor(incoming())
+        && incoming().userId == existing().userId
+        && incoming().industryId == existing().industryId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName',
+          'shortName',
+          'startingPrice',
+          'priceLabel',
+          'hasFreePlan',
+          'freePlan',
+          'targetAudience',
+          'keyFeatures',
+          'description',
+          'featuresSupported',
+          'isIllustrative',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified()
+        && isValidId(competitorId)
+        && existing().userId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /comparisons/{comparisonId} (user-owned)
+    // -------------------------------------------------------------------------
+    match /comparisons/{comparisonId} {
+      allow get: if isSignedIn() && isValidId(comparisonId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(comparisonId)
+        && incoming().keys().hasAll(['userId', 'industryId', 'selectedCompetitors', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'industryId', 'selectedCompetitors', 'createdAt', 'updatedAt'])
+        && isValidComparison(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(comparisonId)
+        && existing().userId == request.auth.uid
+        && isValidComparison(incoming())
+        && incoming().userId == existing().userId
+        && incoming().industryId == existing().industryId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['selectedCompetitors', 'updatedAt']);
+      allow delete: if isVerified()
+        && isValidId(comparisonId)
+        && existing().userId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /reports/{reportId} (user-owned immutable snapshots)
+    // -------------------------------------------------------------------------
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(reportId)
+        && incoming().keys().hasAll([
+          'userId',
+          'industryId',
+          'industryName',
+          'title',
+          'dateLabel',
+          'summary',
+          'isPrimaryHighlight',
+          'benchmarkFeatures',
+          'isIllustrative',
+          'competitorsSnapshot',
+          'featureGaps',
+          'recommendations',
+          'analyticsSummary',
+          'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId',
+          'industryId',
+          'industryName',
+          'title',
+          'dateLabel',
+          'summary',
+          'isPrimaryHighlight',
+          'benchmarkFeatures',
+          'isIllustrative',
+          'competitorsSnapshot',
+          'featureGaps',
+          'recommendations',
+          'analyticsSummary',
+          'createdAt'
+        ])
+        && isValidReport(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified()
+        && isValidId(reportId)
+        && existing().userId == request.auth.uid;
+    }
+  }
+}
